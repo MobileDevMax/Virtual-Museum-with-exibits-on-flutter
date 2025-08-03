@@ -1,0 +1,111 @@
+import 'package:flutter/material.dart';
+import 'package:arkit_flutter_plugin/arkit_flutter_plugin.dart';
+import 'package:arcore_flutter_plugin/arcore_flutter_plugin.dart';
+
+void main() => runApp(VirtualMuseumApp());
+
+class VirtualMuseumApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Virtual Museum',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: MuseumHomePage(),
+    );
+  }
+}
+
+class MuseumHomePage extends StatelessWidget {
+  final List<Exhibit> exhibits = [
+    Exhibit(
+        name: 'Ancient Vase',
+        modelPath:
+            'https://modelviewer.dev/shared-assets/models/robot.glb'), 
+    Exhibit(
+        name: 'Old Sword',
+        modelPath:
+            'https://modelviewer.dev/shared-assets/models/robot.glb'), 
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Virtual Museum'),
+      ),
+      body: ListView.builder(
+        itemCount: exhibits.length,
+        itemBuilder: (context, index) {
+          final exhibit = exhibits[index];
+          return ListTile(
+            title: Text(exhibit.name),
+            trailing: Icon(Icons.view_in_ar),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ARViewerPage(exhibit: exhibit),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class Exhibit {
+  final String name;
+  final String modelPath; 
+
+  Exhibit({required this.name, required this.modelPath});
+}
+
+class ARViewerPage extends StatefulWidget {
+  final Exhibit exhibit;
+
+  ARViewerPage({required this.exhibit});
+
+  @override
+  _ARViewerPageState createState() => _ARViewerPageState();
+}
+
+class _ARViewerPageState extends State<ARViewerPage> {
+  late ArCoreController arCoreController;
+
+  @override
+  void dispose() {
+    arCoreController.dispose();
+    super.dispose();
+  }
+
+  void _onArCoreViewCreated(ArCoreController controller) {
+    arCoreController = controller;
+    _addModel();
+  }
+
+  void _addModel() async {
+    final node = ArCoreReferenceNode(
+      name: widget.exhibit.name,
+      objectUrl: widget.exhibit.modelPath,
+      position: Vector3(0, -1, -2),
+    );
+    arCoreController.addArCoreNode(node);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('AR View - ${widget.exhibit.name}'),
+      ),
+      body: ArCoreView(
+        onArCoreViewCreated: _onArCoreViewCreated,
+        enableTapRecognizer: true,
+      ),
+    );
+  }
+}
